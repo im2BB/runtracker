@@ -1,0 +1,17 @@
+import type { NextConfig } from "next";
+import withPWA from "next-pwa";
+
+const isProd = process.env.NODE_ENV === "production";
+
+const nextConfig: NextConfig = withPWA({
+  dest: "public",
+  disable: !isProd,
+  register: true,
+  skipWaiting: true,
+  fallbacks: {
+    image: "/offline.png",
+    document: "/offline",
+  },
+})({});
+
+export default nextConfig;
