@@ -31,8 +31,7 @@ export default function RunTracker() {
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const routeRef = useRef<{ lat: number; lng: number }[]>([]);
-  const polylineRef = useRef<google.maps.Polyline | null>(null);
-
+ 
   // 현재 위치 가져오기
   const getCurrentLocation = () => {
     if (navigator.geolocation) {

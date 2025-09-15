@@ -11,7 +11,10 @@ const nextConfig: NextConfig = withPWA({
   fallbacks: {
     image: "/offline.png",
     document: "/offline",
+    audio: "",
+    video: "",
+    font: "",
   },
-})({});
+});
 
 export default nextConfig;

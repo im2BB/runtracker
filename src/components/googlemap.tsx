@@ -1,4 +1,5 @@
 "use client";
+/// <reference types="google.maps" />
 
 import { useEffect, useRef } from "react";
 
