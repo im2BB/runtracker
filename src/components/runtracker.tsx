@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import GoogleMap from "./googlemap";
+// import GoogleMap from "./googlemap"; // 지도 컴포넌트 제외
 
 interface RunData {
   id: string;
@@ -37,6 +37,9 @@ export default function RunTracker() {
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const routeRef = useRef<{ lat: number; lng: number }[]>([]);
+
+  // 추가: 일시정지 상태 변수
+  const [isPaused, setIsPaused] = useState(false); // 추가: 일시정지/재개 상태 변수
 
   // 현재 위치 가져오기
   const getCurrentLocation = () => {
@@ -98,17 +101,22 @@ export default function RunTracker() {
         };
 
         setCurrentLocation(newLocation);
-        routeRef.current.push(newLocation);
-        setRoute([...routeRef.current]);
+        if (!isPaused) {
+          routeRef.current.push(newLocation);
+          setRoute([...routeRef.current]);
 
-        // 거리 계산 (간단한 계산)
-        if (routeRef.current.length > 1) {
-          const lastLocation = routeRef.current[routeRef.current.length - 2];
-          const distanceIncrement = calculateDistance(
-            lastLocation,
-            newLocation
-          );
-          setDistance((prev) => prev + distanceIncrement);
+          // 거리 계산 (간단한 계산)
+          if (routeRef.current.length > 1) {
+            const lastLocation = routeRef.current[routeRef.current.length - 2];
+            const distanceIncrement = calculateDistance(
+              lastLocation,
+              newLocation
+            );
+            // 임계값: 10 미터 미만은 노이즈로 판단하여 무시
+            if (distanceIncrement >= 10) {
+              setDistance((prev) => prev + distanceIncrement);
+            }
+          }
         }
       },
       (error) => {
@@ -168,6 +176,30 @@ export default function RunTracker() {
       setRunData(finalRunData);
       // 여기서 서버에 데이터 저장
       console.log("런 데이터 저장:", finalRunData);
+    }
+  };
+
+  // 일시정지/재개 토글 함수
+  const togglePause = () => {
+    if (!isPaused) {
+      // 일시정지: 타이머 중지
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      setIsPaused(true);
+    } else {
+      // 재개: 타이머 재시작
+      setIsPaused(false);
+      intervalRef.current = setInterval(() => {
+        setElapsedTime((prev) => {
+          const newTime = prev + 1;
+          const newPace =
+            newTime > 0 && distance > 0 ? newTime / 60 / (distance / 1000) : 0;
+          setPace(newPace);
+          return newTime;
+        });
+      }, 1000);
     }
   };
 
@@ -267,22 +299,7 @@ export default function RunTracker() {
   return (
     <div className="relative min-h-screen text-white">
       {/* 지도 배경 */}
-      <div className="absolute inset-0 z-0">
-        <GoogleMap
-          center={currentLocation || { lat: 37.5665, lng: 126.978 }}
-          zoom={15}
-          className="w-full h-full"
-          onLocationChange={setCurrentLocation}
-          route={route}
-          isRunning={isRunning}
-        />
-        {/* 지도 위 오버레이 (러닝 전: 어둡게+블러, 러닝 중: 투명) */}
-        <div
-          className={`absolute inset-0 bg-black transition-all duration-300 ${
-            isRunning ? "bg-opacity-0" : "bg-opacity-40 backdrop-blur-sm"
-          }`}
-        ></div>
-      </div>
+      <div className="absolute inset-0 z-0 bg-black"></div>
 
       {/* 상단 상태바 */}
       <div className="relative z-10 flex justify-between items-center p-6 pt-12">
@@ -358,7 +375,14 @@ export default function RunTracker() {
             </div>
 
             {/* 중지 버튼 / 미니맵 */}
-            <div className="flex justify-center">
+            {/* 수정: STOP 버튼을 PAUSE/RESUME과 STOP 두 버튼으로 변경 */}
+            <div className="flex justify-center space-x-4">
+              <button
+                onClick={togglePause}
+                className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-black font-bold text-lg hover:bg-gray-300 transition-colors shadow-2xl"
+              >
+                {isPaused ? "RESUME" : "PAUSE"}
+              </button>
               <button
                 onClick={stopRun}
                 className="w-20 h-20 bg-red-500 rounded-full flex items-center justify-center text-white font-bold text-lg hover:bg-red-600 transition-colors shadow-2xl"
