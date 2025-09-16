@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-// import GoogleMap from "./googlemap"; // 지도 컴포넌트 제외
+import GoogleMap from "./googlemap"; // 지도 컴포넌트 활성화
 
 interface RunData {
   id: string;
@@ -40,6 +40,10 @@ export default function RunTracker() {
 
   // 추가: 일시정지 상태 변수
   const [isPaused, setIsPaused] = useState(false); // 추가: 일시정지/재개 상태 변수
+  const isPausedRef = useRef(isPaused);
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
 
   // 현재 위치 가져오기
   const getCurrentLocation = () => {
@@ -101,7 +105,8 @@ export default function RunTracker() {
         };
 
         setCurrentLocation(newLocation);
-        if (!isPaused) {
+        // 수정: 일시정지 상태 체크시 isPaused 대신 isPausedRef.current를 사용
+        if (!isPausedRef.current) {
           routeRef.current.push(newLocation);
           setRoute([...routeRef.current]);
 
@@ -112,8 +117,8 @@ export default function RunTracker() {
               lastLocation,
               newLocation
             );
-            // 임계값: 10 미터 미만은 노이즈로 판단하여 무시
-            if (distanceIncrement >= 10) {
+            // 임계값: 15 미터 초과일 때만 거리 증가 (0.015km 이상)
+            if (distanceIncrement > 15) {
               setDistance((prev) => prev + distanceIncrement);
             }
           }
@@ -250,8 +255,6 @@ export default function RunTracker() {
     }
   };
 
-  // 문서 PIP 기능 제거
-
   // 두 지점 간 거리 계산 (Haversine formula)
   const calculateDistance = (
     point1: { lat: number; lng: number },
@@ -299,7 +302,20 @@ export default function RunTracker() {
   return (
     <div className="relative min-h-screen text-white">
       {/* 지도 배경 */}
-      <div className="absolute inset-0 z-0 bg-black"></div>
+      {isPaused ? (
+        <div className="absolute inset-0 z-0">
+          <GoogleMap
+            center={currentLocation || { lat: 37.5665, lng: 126.978 }}
+            zoom={20}
+            className="w-full h-full filter brightness-50"
+            onLocationChange={setCurrentLocation}
+            route={route}
+            isRunning={isRunning}
+          />
+        </div>
+      ) : (
+        <div className="absolute inset-0 z-0 bg-black"></div>
+      )}
 
       {/* 상단 상태바 */}
       <div className="relative z-10 flex justify-between items-center p-6 pt-12">
@@ -408,8 +424,8 @@ export default function RunTracker() {
               <span className="text-xs">통계</span>
             </button>
             <button className="flex flex-col items-center space-y-1 text-gray-400">
-              <span className="text-2xl">🎵</span>
-              <span className="text-xs">음악</span>
+              <span className="text-2xl">⭐</span>
+              <span className="text-xs">현재 위치</span>
             </button>
             <button className="flex flex-col items-center space-y-1 text-gray-400">
               <span className="text-2xl">⚙️</span>
