@@ -1,4 +1,4 @@
-import RunTracker from "@/components/runtracker";
+import Link from "next/link";
 
 export default function Dashboard() {
   return (
@@ -117,12 +117,11 @@ export default function Dashboard() {
           <p className="text-gray-600 mb-4">
             홈으로 이동해 러닝을 시작하거나 현재 진행 상황을 확인하세요.
           </p>
-          <a
-            href="/"
-            className="inline-block bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-colors"
-          >
-            홈으로 이동
-          </a>
+          <Link href="/">
+            <a className="inline-block bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-colors">
+              홈으로 이동
+            </a>
+          </Link>
         </div>
       </main>
     </div>

@@ -14,6 +14,12 @@ interface RunData {
   isRunning: boolean;
 }
 
+// 추가: WakeLockSentinel 인터페이스 정의
+interface WakeLockSentinel {
+  release: () => Promise<void>;
+  addEventListener?: (event: string, listener: () => void) => void;
+}
+
 export default function RunTracker() {
   const [isRunning, setIsRunning] = useState(false);
   const [runData, setRunData] = useState<RunData | null>(null);
@@ -27,11 +33,11 @@ export default function RunTracker() {
   const [pace, setPace] = useState(0);
   const [route, setRoute] = useState<{ lat: number; lng: number }[]>([]);
   const [wakeLockSupported, setWakeLockSupported] = useState(false);
-  const wakeLockRef = useRef<any>(null);
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const routeRef = useRef<{ lat: number; lng: number }[]>([]);
- 
+
   // 현재 위치 가져오기
   const getCurrentLocation = () => {
     if (navigator.geolocation) {
@@ -168,32 +174,22 @@ export default function RunTracker() {
   // Wake Lock 처리
   const requestWakeLock = async () => {
     try {
-      // @ts-ignore - 브라우저 지원 체크
-      if ("wakeLock" in navigator && (navigator as any).wakeLock?.request) {
+      const wakeLockApi = (
+        navigator as {
+          wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinel> };
+        }
+      ).wakeLock;
+      if (wakeLockApi && wakeLockApi.request) {
         setWakeLockSupported(true);
-        // @ts-ignore
-        wakeLockRef.current = await (navigator as any).wakeLock.request(
-          "screen"
-        );
+        wakeLockRef.current = await wakeLockApi.request("screen");
+
         wakeLockRef.current?.addEventListener?.("release", () => {
-          // released
+          // Wake Lock 해제됨
         });
         document.addEventListener("visibilitychange", handleVisibilityChange);
       }
-    } catch (e) {
-      console.warn("Wake Lock 요청 실패", e);
-    }
-  };
-
-  const releaseWakeLock = () => {
-    try {
-      if (wakeLockRef.current) {
-        wakeLockRef.current.release?.();
-        wakeLockRef.current = null;
-      }
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    } catch (e) {
-      // ignore
+    } catch {
+      console.warn("Wake Lock 요청 실패");
     }
   };
 
@@ -205,8 +201,20 @@ export default function RunTracker() {
       ) {
         await requestWakeLock();
       }
-    } catch (e) {
-      // ignore
+    } catch {
+      // 무시
+    }
+  };
+
+  const releaseWakeLock = () => {
+    try {
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release?.();
+        wakeLockRef.current = null;
+      }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    } catch {
+      // 무시
     }
   };
 
